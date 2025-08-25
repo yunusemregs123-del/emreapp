@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>English Academy - AI Öğrenme</title>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script>
+    const { useState, useEffect } = React;
+
+    // Icons
+    const Volume2 = () => React.createElement('svg', {
+      width: 24, height: 24, viewBox: '0 0 24 24', fill: 'none',
+      stroke: 'currentColor', strokeWidth: 2
+    }, 
+      React.createElement('polygon', { points: '11 5 6 9 2 9 2 15 6 15 11 19 11 5' }),
+      React.createElement('path', { d: 'm19.07 4.93-1.41 1.41A7 7 0 0 1 20 12a7 7 0 0 1-2.34 5.66l1.41 1.41A9 9 0 0 0 22 12a9 9 0 0 0-2.93-6.07z' }),
+      React.createElement('path', { d: 'm15.54 8.46-1.41 1.41A3 3 0 0 1 16 12a3 3 0 0 1-1.87 2.13l1.41 1.41A5 5 0 0 0 18 12a5 5 0 0 0-2.46-4.54z' })
+    );
+
+    const ArrowRight = () => React.createElement('svg', {
+      width: 24, height: 24, viewBox: '0 0 24 24', fill: 'none',
+      stroke: 'currentColor', strokeWidth: 2
+    }, React.createElement('path', { d: 'm9 18 6-6-6-6' }));
+
+    const ArrowLeft = () => React.createElement('svg', {
+      width: 24, height: 24, viewBox: '0 0 24 24', fill: 'none',
+      stroke: 'currentColor', strokeWidth: 2
+    }, React.createElement('path', { d: 'm15 18-6-6 6-6' }));
+
+    const Brain = () => React.createElement('svg', {
+      width: 24, height: 24, viewBox: '0 0 24 24', fill: 'none',
+      stroke: 'currentColor', strokeWidth: 2
+    }, 
+      React.createElement('path', { d: 'M12 2a3 3 0 0 0-3 3 4 4 0 0 0-4 4v6a1 1 1 0 0 0 1 1h4.5' }),
+      React.createElement('path', { d: 'M12 2a3 3 0 0 1 3 3 4 4 0 0 1 4 4v6a1 1 0 0 1-1 1H13.5' })
+    );
+
+    const RotateCcw = () => React.createElement('svg', {
+      width: 24, height: 24, viewBox: '0 0 24 24', fill: 'none',
+      stroke: 'currentColor', strokeWidth: 2
+    }, 
+      React.createElement('path', { d: 'M3 12a9 9 0 1 0 3-7.5L3 7.5' }),
+      React.createElement('path', { d: 'M3 3v6h6' })
+    );
+
+    const EnglishLearningApp = () => {
+      const [currentSentence, setCurrentSentence] = useState(0);
+      const [showTranslation, setShowTranslation] = useState(false);
+      const [completedToday, setCompletedToday] = useState(0);
+      const [monthlyWords, setMonthlyWords] = useState(0);
+      const [isPlaying, setIsPlaying] = useState(false);
+      const [learnedWords, setLearnedWords] = useState(new Map());
+      const [sentences, setSentences] = useState([]);
+      const [loading, setLoading] = useState(false);
+      const [selectedWord, setSelectedWord] = useState(null);
+      const [reviewWords, setReviewWords] = useState(new Set());
+
+      // Büyük cümle havuzu - sonsuz içerik için
+      const sentenceBank = [
+        {
+          english: "The early bird catches the worm, but the second mouse gets the cheese.",
+          turkish: "Erken kalkan kuş kurdu yakalar, ama ikinci fare peyniri alır.",
+          newWords: ["early", "catches", "worm", "second", "mouse", "cheese"],
+          topic: "Wisdom"
+        },
+        {
+          english: "Success is not final, failure is not fatal, it is the courage to continue that counts.",
+          turkish: "Başarı kesin değildir, başarısızlık ölümcül değildir, önemli olan devam etme cesaretidir.",
+          newWords: ["success", "final", "failure", "fatal", "courage", "continue"],
+          topic: "Motivation"
+        },
+        {
+          english: "The best time to plant a tree was 20 years ago, the second best time is now.",
+          turkish: "Ağaç dikmek için en iyi zaman 20 yıl önceydi, ikinci en iyi zaman şimdi.",
+          newWords: ["plant", "tree", "years", "ago", "second", "best"],
+          topic: "Time"
+        },
+        {
+          english: "Innovation distinguishes between a leader and a follower.",
+          turkish: "Yenilik bir lideri takipçiden ayıran şeydir.",
+          newWords: ["innovation", "distinguishes", "leader", "follower"],
+          topic: "Leadership"
+        },
+        {
+          english: "The only way to do great work is to love what you do.",
+          turkish: "Harika işler yapmanın tek yolu yaptığın işi sevmektir.",
+          newWords: ["great", "work", "love"],
+          topic: "Career"
+        },
+        {
+          english: "Life is what happens when you're busy making other plans.",
+          turkish: "Hayat, sen başka planlar yapmakla meşgulken olan şeydir.",
+          newWords: ["happens", "busy", "making", "other", "plans"],
+          topic: "Life"
+        },
+        {
+          english: "The future belongs to those who believe in the beauty of their dreams.",
+          turkish: "Gelecek hayallerinin güzelliğine inanan kişilere aittir.",
+          newWords: ["future", "belongs", "believe", "beauty", "dreams"],
+          topic: "Dreams"
+        },
+        {
+          english: "It is during our darkest moments that we must focus to see the light.",
+          turkish: "En karanlık anlarımızda ışığı görebilmek için odaklanmalıyız.",
+          newWords: ["during", "darkest", "moments", "focus", "light"],
+          topic: "Hope"
+        },
+        {
+          english: "The journey of a thousand miles begins with one step.",
+          turkish: "Bin millik yolculuk tek adımla başlar.",
+          newWords: ["journey", "thousand", "miles", "begins", "step"],
+          topic: "Journey"
+        },
+        {
+          english: "Yesterday is history, tomorrow is mystery, today is a gift.",
+          turkish: "Dün tarihtir, yarın gizemdir, bugün bir hediyedir.",
+          newWords: ["yesterday", "history", "tomorrow", "mystery", "gift"],
+          topic: "Present"
+        },
+        {
+          english: "The mind that opens to a new idea never returns to its original size.",
+          turkish: "Yeni bir fikre açılan zihin asla orijinal boyutuna geri dönmez.",
+          newWords: ["mind", "opens", "idea", "returns", "original", "size"],
+          topic: "Learning"
+        },
+        {
+          english: "Happiness is not by chance, but by choice.",
+          turkish: "Mutluluk tesadüf değil, tercihtir.",
+          newWords: ["happiness", "chance", "choice"],
+          topic: "Happiness"
+        },
+        {
+          english: "The best preparation for tomorrow is doing your best today.",
+          turkish: "Yarın için en iyi hazırlık bugün elinden geleni yapmaktır.",
+          newWords: ["preparation", "tomorrow", "doing", "best", "today"],
+          topic: "Preparation"
+        },
+        {
+          english: "Don't count the days, make the days count.",
+          turkish: "Günleri sayma, günleri değerli kıl.",
+          newWords: ["count", "days", "make"],
+          topic: "Time"
+        },
+        {
+          english: "The greatest glory is not in never falling, but in rising every time we fall.",
+          turkish: "En büyük zafer hiç düşmemekte değil, her düştüğümüzde ayağa kalkmaktadır.",
+          newWords: ["greatest", "glory", "never", "falling", "rising", "every"],
+          topic: "Resilience"
+        },
+        {
+          english: "Technology is best when it brings people together.",
+          turkish: "Teknoloji insanları bir araya getirdiğinde en iyisidir.",
+          newWords: ["technology", "best", "brings", "people", "together"],
+          topic: "Technology"
+        },
+        {
+          english: "Education is the most powerful weapon which you can use to change the world.",
+          turkish: "Eğitim, dünyayı değiştirmek için kullanabileceğin en güçlü silahtır.",
+          newWords: ["education", "powerful", "weapon", "change", "world"],
+          topic: "Education"
+        },
+        {
+          english: "The only impossible journey is the one you never begin.",
+          turkish: "İmkansız olan tek yolculuk, hiç başlamadığın yolculuktur.",
+          newWords: ["impossible", "journey", "never", "begin"],
+          topic: "Beginning"
+        },
+        {
+          english: "Quality is not an act, it is a habit.",
+          turkish: "Kalite bir davranış değil, alışkanlıktır.",
+          newWords: ["quality", "habit"],
+          topic: "Excellence"
+        },
+        {
+          english: "The secret of getting ahead is getting started.",
+          turkish: "Öne geçmenin sırrı başlamaktır.",
+          newWords: ["secret", "getting", "ahead", "started"],
+          topic: "Action"
+        },
+        {
+          english: "Creativity is intelligence having fun.",
+          turkish: "Yaratıcılık, eğlenen zekadır.",
+          newWords: ["creativity", "intelligence", "having"],
+          topic: "Creativity"
+        },
+        {
+          english: "The difference between ordinary and extraordinary is that little extra.",
+          turkish: "Sıradan ve olağanüstü arasındaki fark o küçük ekstra çabadır.",
+          newWords: ["difference", "ordinary", "extraordinary", "little", "extra"],
+          topic: "Excellence"
+        },
+        {
+          english: "Believe you can and you're halfway there.",
+          turkish: "Yapabileceğine inan, böylece yolun yarısını almış olursun.",
+          newWords: ["believe", "halfway", "there"],
+          topic: "Belief"
+        },
+        {
+          english: "The purpose of our lives is to be happy.",
+          turkish: "Hayatımızın amacı mutlu olmaktır.",
+          newWords: ["purpose", "lives", "happy"],
+          topic: "Purpose"
+        },
+        {
+          english: "Change your thoughts and you change your world.",
+          turkish: "Düşüncelerini değiştir, dünyayı değiştirirsin.",
+          newWords: ["change", "thoughts", "world"],
+          topic: "Mindset"
+        },
+        {
+          english: "The only true wisdom is in knowing you know nothing.",
+          turkish: "Gerçek bilgelik hiçbir şey bilmediğini bilmektir.",
+          newWords: ["true", "wisdom", "knowing", "nothing"],
+          topic: "Philosophy"
+        },
+        {
+          english: "Life is short, and it is up to you to make it sweet.",
+          turkish: "Hayat kısadır ve onu tatlı kılmak sana bağlıdır.",
+          newWords: ["short", "make", "sweet"],
+          topic: "Life"
+        },
+        {
+          english: "The way to get started is to quit talking and begin doing.",
+          turkish: "Başlamanın yolu konuşmayı bırakıp yapmaya başlamaktır.",
+          newWords: ["quit", "talking", "begin", "doing"],
+          topic: "Action"
+        },
+        {
+          english: "Success is walking from failure to failure with no loss of enthusiasm.",
+          turkish: "Başarı, başarısızlıktan başarısızlığa heves kaybetmeden yürümektir.",
+          newWords: ["walking", "failure", "loss", "enthusiasm"],
+          topic: "Success"
+        },
+        {
+          english: "The best revenge is massive success.",
+          turkish: "En iyi intikam büyük başarıdır.",
+          newWords: ["revenge", "massive", "success"],
+          topic: "Success"
+        }
+      ];
+
+      const translations = {
+        "early": "erken", "catches": "yakalar", "worm": "kurt", "second": "ikinci", "mouse": "fare", "cheese": "peynir",
+        "success": "başarı", "final": "son", "failure": "başarısızlık", "fatal": "ölümcül", "courage": "cesaret", "continue": "devam etmek",
+        "plant": "dikmek", "tree": "ağaç", "years": "yıllar", "ago": "önce", "best": "en iyi",
+        "innovation": "yenilik", "distinguishes": "ayırır", "leader": "lider", "follower": "takipçi",
+        "great": "harika", "work": "iş", "love": "sevmek",
+        "happens": "olur", "busy": "meşgul", "making": "yapmak", "other": "diğer", "plans": "planlar",
+        "future": "gelecek", "belongs": "aittir", "believe": "inanmak", "beauty": "güzellik", "dreams": "hayaller",
+        "during": "sırasında", "darkest": "en karanlık", "moments": "anlar", "focus": "odaklanmak", "light": "ışık",
+        "journey": "yolculuk", "thousand": "bin", "miles": "mil", "begins": "başlar", "step": "adım",
+        "yesterday": "dün", "history": "tarih", "tomorrow": "yarın", "mystery": "gizem", "gift": "hediye",
+        "mind": "zihin", "opens": "açılır", "idea": "fikir", "returns": "döner", "original": "orijinal", "size": "boyut",
+        "happiness": "mutluluk", "chance": "şans", "choice": "seçim",
+        "preparation": "hazırlık", "today": "bugün", "doing": "yapmak",
+        "count": "saymak", "days": "günler", "make": "yapmak",
+        "greatest": "en büyük", "glory": "zafer", "never": "asla", "falling": "düşmek", "rising": "yükselmek", "every": "her",
+        "technology": "teknoloji", "brings": "getirir", "people": "insanlar", "together": "birlikte",
+        "education": "eğitim", "powerful": "güçlü", "weapon": "silah", "change": "değiştirmek", "world": "dünya",
+        "impossible": "imkansız", "journey": "yolculuk", "begin": "başlamak",
+        "quality": "kalite", "habit": "alışkanlık",
+        "secret": "sır", "getting": "elde etmek", "ahead": "öne", "started": "başlamak",
+        "creativity": "yaratıcılık", "intelligence": "zeka", "having": "sahip olmak",
+        "difference": "fark", "ordinary": "sıradan", "extraordinary": "olağanüstü", "little": "küçük", "extra": "ekstra",
+        "halfway": "yarı yol", "there": "orada",
+        "purpose": "amaç", "lives": "hayatlar", "happy": "mutlu",
+        "thoughts": "düşünceler",
+        "true": "gerçek", "wisdom": "bilgelik", "knowing": "bilmek", "nothing": "hiçbir şey",
+        "short": "kısa", "sweet": "tatlı",
+        "quit": "bırakmak", "talking": "konuşmak",
+        "walking": "yürümek", "loss": "kayıp", "enthusiasm": "coşku",
+        "revenge": "intikam", "massive": "büyük"
+      };
+
+      const fetchFromAPI = async () => {
+        setLoading(true);
+        try {
+          const quotableResponse = await fetch('https://api.quotable.io/quotes/random?limit=5&minLength=40&maxLength=100');
+          if (quotableResponse.ok) {
+            const quotableData = await quotableResponse.json();
+            const processedQuotes = quotableData.map(quote => ({
+              english: quote.content,
+              turkish: `"${quote.content}" - ${quote.author}`,
+              newWords: extractNewWords(quote.content),
+              topic: quote.tags[0] || "Quote",
+              author: quote.author
+            }));
+            setSentences(prev => [...prev, ...processedQuotes]);
+          }
+        } catch (error) {
+          console.log('API hatası, yerleşik içerik kullanılıyor');
+        }
+        setLoading(false);
+      };
+
+      const extractNewWords = (text) => {
+        const commonWords = ['the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for', 'of', 'with', 'by', 'is', 'are', 'was', 'were', 'be', 'been', 'have', 'has', 'had', 'do', 'does', 'did', 'will', 'would', 'could', 'should', 'may', 'might', 'can', 'must', 'shall', 'this', 'that', 'these', 'those', 'i', 'you', 'he', 'she', 'it', 'we', 'they'];
+        const words = text.toLowerCase().replace(/[^\w\s]/g, '').split(' ');
+        return words.filter(word => word.length > 3 && !commonWords.includes(word)).slice(0, 4);
+      };
+
+      const getNextReviewDate = (reviewCount) => {
+        const intervals = [1, 3, 7, 14, 30];
+        const days = intervals[Math.min(reviewCount, intervals.length - 1)];
+        return Date.now() + (days * 24 * 60 * 60 * 1000);
+      };
+
+      const checkForReviews = () => {
+        const now = Date.now();
+        const wordsNeedingReview = new Set();
+        
+        learnedWords.forEach((data, word) => {
+          if (data.learned && data.nextReview && now >= data.nextReview) {
+            wordsNeedingReview.add(word);
+          }
+        });
+        
+        setReviewWords(wordsNeedingReview);
+      };
+
+      useEffect(() => {
+        const shuffled = [...sentenceBank].sort(() => Math.random() - 0.5);
+        setSentences(shuffled);
+        
+        fetchFromAPI();
+        const interval = setInterval(fetchFromAPI, 60000);
+        
+        checkForReviews();
+        const reviewInterval = setInterval(checkForReviews, 10000);
+        
+        return () => {
+          clearInterval(interval);
+          clearInterval(reviewInterval);
+        };
+      }, []);
+
+      useEffect(() => {
+        if (currentSentence >= sentences.length - 5) {
+          const remainingSentences = sentenceBank.filter(s => 
+            !sentences.some(existing => existing.english === s.english)
+          );
+          
+          if (remainingSentences.length > 0) {
+            const shuffled = remainingSentences.sort(() => Math.random() - 0.5).slice(0, 10);
+            setSentences(prev => [...prev, ...shuffled]);
+          } else {
+            const reshuffled = [...sentenceBank].sort(() => Math.random() - 0.5);
+            setSentences(prev => [...prev, ...reshuffled]);
+          }
+          
+          fetchFromAPI();
+        }
+      }, [currentSentence, sentences.length]);
+
+      const currentSent = sentences[currentSentence];
+
+      const speakSentence = () => {
+        if ('speechSynthesis' in window && currentSent) {
+          speechSynthesis.cancel();
+          
+          const utterance = new SpeechSynthesisUtterance(currentSent.english);
+          utterance.lang = 'en-US';
+          utterance.rate = 0.7;
+          utterance.pitch = 1;
+          utterance.volume = 1;
+          
+          setIsPlaying(true);
+          
+          utterance.onend = () => {
+            setIsPlaying(false);
+          };
+          
+          utterance.onerror = (e) => {
+            console.log('Speech error:', e);
+            setIsPlaying(false);
+          };
+          
+          setTimeout(() => {
+            speechSynthesis.speak(utterance);
+          }, 100);
+        }
+      };
+
+      const nextSentence = () => {
+        speechSynthesis.cancel();
+        setCurrentSentence(currentSentence + 1);
+        setShowTranslation(false);
+        setSelectedWord(null);
+        setIsPlaying(false);
+      };
+
+      const previousSentence = () => {
+        if (currentSentence > 0) {
+          speechSynthesis.cancel();
+          setCurrentSentence(currentSentence - 1);
+          setShowTranslation(false);
+          setSelectedWord(null);
+          setIsPlaying(false);
+        }
+      };
+
+      const handleWordClick = (word) => {
+        setSelectedWord(word);
+      };
+
+      const markWordStatus = (word, learned) => {
+        const newLearnedWords = new Map(learnedWords);
+        const existingData = newLearnedWords.get(word) || { learned: false, lastSeen: 0, reviewCount: 0, nextReview: 0 };
+        
+        if (learned) {
+          const newReviewCount = existingData.reviewCount + 1;
+          newLearnedWords.set(word, {
+            learned: true,
+            lastSeen: Date.now(),
+            reviewCount: newReviewCount,
+            nextReview: getNextReviewDate(newReviewCount)
+          });
+          setMonthlyWords(monthlyWords + 1);
+          setCompletedToday(completedToday + 1);
+          setReviewWords(prev => {
+            const updated = new Set(prev);
+            updated.delete(word);
+            return updated;
+          });
+        } else {
+          newLearnedWords.set(word, {
+            learned: false,
+            lastSeen: Date.now(),
+            reviewCount: 0,
+            nextReview: 0
+          });
+        }
+        
+        setLearnedWords(newLearnedWords);
+        setSelectedWord(null);
+      };
+
+      if (!currentSent) {
+        return React.createElement('div', { className: 'min-h-screen bg-black flex items-center justify-center' },
+          React.createElement('div', { className: 'text-center' },
+            React.createElement('div', { className: 'w-8 h-8 border-2 border-white/30 border-t-white rounded-full animate-spin mx-auto mb-4' }),
+            React.createElement('p', { className: 'text-white/70 text-lg font-light' }, 'İçerik hazırlanıyor...')
+          )
+        );
+      }
+
+      const glassStyle = {
+        background: 'rgba(255, 255, 255, 0.03)',
+        backdropFilter: 'blur(20px) saturate(180%)',
+        WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+        border: '1px solid rgba(255, 255, 255, 0.08)',
+      };
+
+      return React.createElement('div', { className: 'min-h-screen bg-black text-white relative overflow-hidden' },
+        // Background
+        React.createElement('div', { className: 'absolute inset-0' },
+          React.createElement('div', { className: 'absolute top-0 left-0 w-full h-full bg-gradient-to-br from-blue-600/5 via-purple-600/5 to-pink-600/5' }),
+          React.createElement('div', { className: 'absolute top-1/4 left-1/3 w-64 h-64 bg-blue-500/10 rounded-full blur-3xl animate-pulse' }),
+          React.createElement('div', { className: 'absolute bottom-1/3 right-1/4 w-80 h-80 bg-purple-500/8 rounded-full blur-3xl animate-pulse delay-1000' })
+        ),
+
+        // Status Bar
+        React.createElement('div', { className: 'relative z-10', style: {...glassStyle, borderBottom: '1px solid rgba(255,255,255,0.05)'} },
+          React.createElement('div', { className: 'flex justify-between items-center px-6 py-4' },
+            React.createElement('div', { className: 'text-sm font-medium text-white/90' }, 'English Academy'),
+            React.createElement('div', { className: 'flex gap-6 text-center' },
+              React.createElement('div', null,
+                React.createElement('div', { className: 'text-lg font-semibold text-white' }, completedToday),
+                React.createElement('div', { className: 'text-xs text-white/50' }, 'Bugün')
+              ),
+              React.createElement('div', null,
+                React.createElement('div', { className: 'text-lg font-semibold text-blue-400' }, monthlyWords),
+                React.createElement('div', { className: 'text-xs text-white/50' }, 'Bu Ay')
+              ),
+              React.createElement('div', { className: 'relative' },
+                React.createElement('div', { className: 'text-lg font-semibold text-white/70' }, '∞'),
+                React.createElement('div', { className: 'text-xs text-white/50' }, 'Cümle'),
+                reviewWords.size > 0 && React.createElement('div', { className: 'absolute -top-2 -right-2 w-5 h-5 bg-red-500 rounded-full flex items-center justify-center' },
+                  React.createElement('span', { className: 'text-xs font-bold text-white' }, reviewWords.size)
+                )
+              )
+            )
+          )
+        ),
+
+        React.createElement('div', { className: 'relative z-10 px-6 py-8' },
+          // Review Alert
+          reviewWords.size > 0 && React.createElement('div', { className: 'mb-6 p-4 rounded-2xl', style: {...glassStyle, background: 'rgba(255, 193, 7, 0.1)'} },
+            React.createElement('div', { className: 'flex items-center gap-3' },
+              React.createElement(RotateCcw, { className: 'w-5 h-5 text-yellow-400' }),
+              React.createElement('div', null,
+                React.createElement('p', { className: 'text-yellow-400 font-medium' }, 'Tekrar Zamanı!'),
+                React.createElement('p', { className: 'text-white/70 text-sm' }, `${reviewWords.size} kelimeyi tekrar etmen gerekiyor`)
+              )
+            )
+          ),
+
+          // Progress
+          React.createElement('div', { className: 'mb-8' },
+            React.createElement('div', { className: 'flex justify-between items-center mb-3' },
+              React.createElement('span', { className: 'text-sm font-medium text-white/70' }, `Cümle ${currentSentence + 1}`),
+              React.createElement('span', { className: 'text-sm font-medium text-blue-400 px-3 py-1 rounded-full', style: glassStyle }, currentSent.topic)
+            ),
+            React.createElement('div', { className: 'w-full h-2 bg-white/5 rounded-full overflow-hidden', style: {backdropFilter: 'blur(10px)'} },
+              React.createElement('div', { 
+                className: 'h-2 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full transition-all duration-1000',
+                style: {width: `${Math.min((monthlyWords / 50) * 100, 100)}%`}
+              })
+            )
+          ),
+
+          // Main Card
+          React.createElement('div', { className: 'rounded-3xl p-8 mb-8 shadow-2xl', style: {...glassStyle, background: 'rgba(255, 255, 255, 0.04)'} },
+            React.createElement('div', { className: 'text-center mb-8' },
+              React.createElement('p', { className: 'text-2xl md:text-3xl font-light leading-relaxed mb-6 text-white/95' }, currentSent.english),
+              React.createElement('button', {
+                onClick: speakSentence,
+                disabled: isPlaying,
+                className: 'w-16 h-16 rounded-full flex items-center justify-center mx-auto transition-all duration-300 active:scale-95 shadow-lg',
+                style: {
+                  background: isPlaying 
+                    ? 'linear-gradient(135deg, rgba(59, 130, 246, 0.6) 0%, rgba(147, 51, 234, 0.6) 100%)'
+                    : 'linear-gradient(135deg, rgba(59, 130, 246, 0.8) 0%, rgba(147, 51, 234, 0.8) 100%)',
+                  backdropFilter: 'blur(20px)',
+                  border: '1px solid rgba(255, 255, 255, 0.2)'
+                }
+              }, React.createElement(Volume2, { className: 'w-6 h-6 text-white' }))
+            ),
+
+            // Translation
+            React.createElement('div', { className: 'text-center mb-8' },
+              !showTranslation 
+                ? React.createElement('button', {
+                    onClick: () => setShowTranslation(true),
+                    className: 'text-white/60 hover:text-white/90 transition-colors duration-200 text-sm px-4 py-2 rounded-full',
+                    style: {background: 'rgba(255, 255, 255, 0.03)', backdropFilter: 'blur(10px)'}
+                  }, 'Çeviriyi göster')
+                : React.createElement('div', { className: 'rounded-2xl p-6', style: {...glassStyle, background: 'rgba(59, 130, 246, 0.08)'} },
+                    React.createElement('p', { className: 'text-xl font-light text-white/90 mb-2' }, currentSent.turkish),
+                    currentSent.author && React.createElement('p', { className: 'text-sm text-blue-300' }, `— ${currentSent.author}`)
+                  )
+            ),
+
+            // Words
+            showTranslation && React.createElement('div', { className: 'mb-8' },
+              React.createElement('h3', { className: 'text-lg font-medium mb-4 text-center text-white/80 flex items-center justify-center gap-2' },
+                React.createElement(Brain, { className: 'w-5 h-5' }),
+                'Yeni Kelimeler'
+              ),
+              React.createElement('div', { className: 'flex flex-wrap justify-center gap-3' },
+                currentSent.newWords.map((word, index) => {
+                  const wordData = learnedWords.get(word);
+                  const isLearned = wordData?.learned;
+                  const needsReview = reviewWords.has(word);
+                  
+                  return React.createElement('button', {
+                    key: index,
+                    onClick: () => handleWordClick(word),
+                    className: `px-5 py-3 rounded-full text-sm font-medium transition-all duration-300 active:scale-95 shadow-md ${
+                      needsReview
+                        ? 'bg-red-500/20 text-red-300 border border-red-400/40 animate-pulse'
+                        : isLearned 
+                          ? 'bg-green-500/20 text-green-300 border border-green-400/40' 
+                          : 'bg-yellow-500/20 text-yellow-300 border border-yellow-400/40 hover:bg-yellow-500/30'
+                    }`,
+                    style: {backdropFilter: 'blur(15px)'}
+                  }, word + (needsReview ? ' 🔄' : isLearned && !needsReview ? ' ✓' : ''));
+                })
+              )
+            ),
+
+            // Navigation
+            React.createElement('div', { className: 'flex justify-between items-center' },
+              React.createElement('button', {
+                onClick: previousSentence,
+                disabled: currentSentence === 0,
+                className: 'w-14 h-14 rounded-full flex items-center justify-center transition-all duration-300 active:scale-95 disabled:opacity-30',
+                style: {...glassStyle, background: currentSentence === 0 ? 'rgba(255, 255, 255, 0.02)' : 'rgba(255, 255, 255, 0.06)'}
+              }, React.createElement(ArrowLeft, { className: 'w-5 h-5' })),
+              React.createElement('button', {
+                onClick: nextSentence,
+                className: 'w-14 h-14 rounded-full flex items-center justify-center transition-all duration-300 active:scale-95 shadow-lg',
+                style: {
+                  background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.8) 0%, rgba(147, 51, 234, 0.8) 100%)',
+                  backdropFilter: 'blur(20px)',
+                  border: '1px solid rgba(255, 255, 255, 0.2)'
+                }
+              }, React.createElement(ArrowRight, { className: 'w-5 h-5 text-white' }))
+            )
+          ),
+
+          loading && React.createElement('div', { className: 'text-center py-4' },
+            React.createElement('div', { className: 'w-6 h-6 border-2 border-blue-500/30 border-t-blue-500 rounded-full animate-spin mx-auto mb-2' }),
+            React.createElement('p', { className: 'text-sm text-white/50' }, 'Yeni cümleler yükleniyor...')
+          )
+        ),
+
+        // Modal
+        selectedWord && React.createElement('div', { className: 'fixed inset-0 bg-black/50 backdrop-blur-md flex items-center justify-center p-6 z-50' },
+          React.createElement('div', { className: 'rounded-2xl p-6 max-w-xs w-full shadow-2xl', style: {...glassStyle, background: 'rgba(255, 255, 255, 0.08)'} },
+            React.createElement('div', { className: 'text-center' },
+              React.createElement('h3', { className: 'text-xl font-semibold mb-1 text-white' }, selectedWord),
+              React.createElement('p', { className: 'text-lg text-blue-300 mb-4' }, translations[selectedWord] || 'Çeviri bulunamadı'),
+              React.createElement('div', { className: 'space-y-3' },
+                React.createElement('button', {
+                  onClick: () => markWordStatus(selectedWord, true),
+                  className: 'w-full py-3 rounded-xl font-medium transition-all duration-200 active:scale-95',
+                  style: {
+                    background: 'linear-gradient(135deg, rgba(34, 197, 94, 0.7) 0%, rgba(22, 163, 74, 0.7) 100%)',
+                    backdropFilter: 'blur(15px)',
+                    border: '1px solid rgba(34, 197, 94, 0.3)'
+                  }
+                }, '✓ Öğrendim'),
+                React.createElement('button', {
+                  onClick: () => markWordStatus(selectedWord, false),
+                  className: 'w-full py-3 rounded-xl font-medium transition-all duration-200 active:scale-95',
+                  style: {...glassStyle, background: 'rgba(255, 255, 255, 0.08)'}
+                }, '👀 Biliyorum')
+              )
+            )
+          )
+        )
+      );
+    };
+
+    ReactDOM.render(React.createElement(EnglishLearningApp), document.getElementById('root'));
+  </script>
+</body>
+</html>
